@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Habit Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #6b6b65;
+    --text3: #a0a09a;
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --green-mid: #9FE1CB;
+    --green-dark: #0F6E56;
+    --red: #E24B4A;
+    --r: 10px;
+    --r2: 14px;
+    font-size: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141412;
+      --surface: #1e1e1b;
+      --surface2: #252522;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.2);
+      --text: #f0efe9;
+      --text2: #a0a09a;
+      --text3: #6b6b65;
+      --green-light: #0a3326;
+      --green-mid: #0e4d36;
+    }
+  }
+  html, body { height: 100%; background: var(--bg); font-family: 'Manrope', sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+  #app { max-width: 430px; margin: 0 auto; min-height: 100vh; position: relative; background: var(--bg); padding-bottom: 100px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Header */
+  .hdr { padding: 20px 20px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 0.5px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+  .hdr h2 { font-size: 18px; font-weight: 600; flex: 1; }
+  .icon-btn { width: 34px; height: 34px; border: 0.5px solid var(--border2); border-radius: 50%; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--text2); flex-shrink: 0; transition: background 0.15s; }
+  .icon-btn:hover { background: var(--surface2); }
+
+  /* Content */
+  .cnt { padding: 20px; }
+
+  /* Form */
+  .field { margin-bottom: 16px; }
+  .lbl { font-size: 12px; color: var(--text2); margin-bottom: 6px; letter-spacing: 0.05em; font-weight: 500; text-transform: uppercase; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; padding: 12px 14px; border: 0.5px solid var(--border2);
+    border-radius: var(--r); font-size: 16px; background: var(--surface);
+    color: var(--text); font-family: 'Manrope', sans-serif; transition: border-color 0.15s;
+    -webkit-appearance: none; appearance: none;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--green); }
+  textarea { resize: none; height: 88px; line-height: 1.6; }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+  /* Buttons */
+  .btn-p { width: 100%; padding: 15px; border: none; border-radius: var(--r2); background: var(--green); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; font-family: 'Manrope', sans-serif; letter-spacing: 0.01em; transition: opacity 0.15s, transform 0.1s; }
+  .btn-p:hover { opacity: 0.9; }
+  .btn-p:active { transform: scale(0.98); }
+  .btn-o { width: 100%; padding: 13px; border: 0.5px solid var(--border2); border-radius: var(--r2); background: none; color: var(--text); font-size: 15px; cursor: pointer; font-family: 'Manrope', sans-serif; margin-top: 10px; transition: background 0.1s; }
+  .btn-o:hover { background: var(--surface2); }
+
+  .err { font-size: 13px; color: var(--red); margin-top: 6px; }
+
+  /* Hero */
+  .hero { text-align: center; padding: 48px 24px 28px; }
+  .logo-box { width: 64px; height: 64px; background: var(--green-light); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+  .hero h1 { font-size: 26px; font-weight: 600; margin-bottom: 10px; }
+  .hero p { font-size: 15px; color: var(--text2); line-height: 1.7; }
+  .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
+  .divider span { font-size: 13px; color: var(--text3); }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 0.5px; background: var(--border); }
+
+  /* Code box */
+  .code-box { background: var(--green-light); border-radius: var(--r2); padding: 20px; text-align: center; margin-bottom: 20px; }
+  .code-val { font-size: 32px; font-weight: 600; letter-spacing: 0.22em; color: var(--green); margin: 8px 0 6px; }
+  .code-hint { font-size: 13px; color: var(--green-dark); }
+
+  /* Goal card */
+  .goal-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r2); padding: 16px; margin-bottom: 12px; cursor: pointer; transition: border-color 0.15s, transform 0.1s; }
+  .goal-card:hover { border-color: var(--green); }
+  .goal-card:active { transform: scale(0.99); }
+  .gc-title { font-size: 16px; font-weight: 600; margin-bottom: 5px; }
+  .gc-meta { font-size: 13px; color: var(--text2); }
+  .pbar { height: 4px; background: var(--surface2); border-radius: 2px; margin-top: 12px; }
+  .pbar-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 0.4s ease; }
+  .goal-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+  .pct-lbl { font-size: 12px; color: var(--text3); }
+  .streak-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--green-light); color: var(--green-dark); font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+
+  /* Stats */
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .sc { background: var(--surface2); border-radius: var(--r); padding: 14px 10px; text-align: center; }
+  .sc .sn { font-size: 20px; font-weight: 600; }
+  .sc .sl { font-size: 11px; color: var(--text2); margin-top: 3px; font-weight: 500; letter-spacing: 0.03em; }
+
+  /* Today banner */
+  .today-row { background: var(--green-light); border-radius: var(--r2); padding: 14px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+  .tr-txt { font-size: 14px; color: var(--green-dark); font-weight: 500; }
+  .done-pill { background: var(--green); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 20px; }
+  .log-btn { background: var(--green); color: #fff; border: none; border-radius: 20px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Manrope', sans-serif; }
+
+  /* Section title */
+  .sec-t { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* Chart */
+  .chart-wrap { margin-bottom: 28px; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 80px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+  .bar-fill { width: 100%; background: var(--green); border-radius: 3px 3px 0 0; min-height: 3px; }
+  .bar-fill.empty { background: var(--surface2); }
+  .bar-lbl { font-size: 9px; color: var(--text3); text-align: center; width: 100%; overflow: hidden; white-space: nowrap; }
+
+  /* Calendar */
+  .cal-wrap { margin-bottom: 28px; }
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .cal-nav-btn { background: none; border: 0.5px solid var(--border2); border-radius: var(--r); padding: 5px 12px; cursor: pointer; font-size: 15px; color: var(--text2); font-family: 'Manrope', sans-serif; }
+  .cal-nav-btn:hover { background: var(--surface2); }
+  .cal-month-lbl { font-size: 15px; font-weight: 600; }
+  .cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 6px; }
+  .cal-dow span { font-size: 11px; color: var(--text3); text-align: center; padding: 2px 0; font-weight: 500; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-day { aspect-ratio: 1; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; }
+  .cal-day.in-range { background: var(--surface2); color: var(--text); }
+  .cal-day.out-range { color: var(--border2); background: transparent; }
+  .cal-day.logged { background: var(--green); color: #fff; font-weight: 600; }
+  .cal-day.partial { background: var(--green-mid); color: var(--green-dark); }
+  .cal-day.today-mark { outline: 2px solid var(--green); outline-offset: 1px; }
+  .cal-legend { display: flex; gap: 14px; margin-top: 10px; flex-wrap: wrap; }
+  .cl-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .cl-sq { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+  /* Log list */
+  .log-item { border-bottom: 0.5px solid var(--border); padding: 13px 0; }
+  .log-item:last-child { border-bottom: none; }
+  .li-date { font-size: 12px; color: var(--text2); margin-bottom: 3px; }
+  .li-time { font-size: 15px; font-weight: 600; }
+  .li-note { font-size: 13px; color: var(--text2); margin-top: 4px; line-height: 1.5; }
+
+  /* Time picker */
+  .time-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 18px; }
+  .time-blk { flex: 1; }
+  .time-sep { font-size: 22px; color: var(--text2); padding-bottom: 12px; }
+  .time-blk input { text-align: center; font-size: 24px; font-weight: 600; padding: 10px; }
+
+  /* FAB */
+  .fab { position: fixed; bottom: 28px; left: 50%; transform: translateX(calc(-50% + 185px)); width: 54px; height: 54px; background: var(--green); border: none; border-radius: 50%; color: #fff; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(29,158,117,0.4); z-index: 100; transition: transform 0.1s; }
+  .fab:active { transform: translateX(calc(-50% + 185px)) scale(0.94); }
+  @media (max-width: 430px) {
+    .fab { left: auto; right: 20px; transform: none; }
+    .fab:active { transform: scale(0.94); }
+  }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text2); font-size: 15px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ── LOGIN ── -->
+<div id="s-login" class="screen active">
+  <div class="hero">
+    <div class="logo-box">
+      <svg width="32" height="32" viewBox="0 0 28 28" fill="none">
+        <rect x="2" y="2" width="11" height="11" rx="2.5" fill="#1D9E75"/>
+        <rect x="15" y="2" width="11" height="11" rx="2.5" fill="#5DCAA5"/>
+        <rect x="2" y="15" width="11" height="11" rx="2.5" fill="#5DCAA5"/>
+        <rect x="15" y="15" width="11" height="11" rx="2.5" fill="#9FE1CB"/>
+      </svg>
+    </div>
+    <h1>Habit Tracker</h1>
+    <p>Отслеживай цели и привычки.<br>Войди по коду или создай пространство.</p>
+  </div>
+  <div class="cnt">
+    <div class="field">
+      <div class="lbl">Код комнаты</div>
+      <input id="lc" type="text" placeholder="Введи код..." style="text-transform:uppercase;letter-spacing:.12em" maxlength="10" autocomplete="off">
+      <div id="lerr" class="err" style="display:none">Комната не найдена</div>
+    </div>
+    <button class="btn-p" onclick="doLogin()">Войти</button>
+    <div class="divider"><span>или</span></div>
+    <button class="btn-o" onclick="goCreate()">Создать новую комнату</button>
+  </div>
+</div>
+
+<!-- ── CREATE ROOM ── -->
+<div id="s-create" class="screen">
+  <div class="hdr">
+    <button class="icon-btn" onclick="show('s-login')">←</button>
+    <h2>Новая комната</h2>
+  </div>
+  <div class="cnt">
+    <div class="field">
+      <div class="lbl">Название</div>
+      <input id="rname" type="text" placeholder="Мои привычки 2025">
+    </div>
+    <div class="code-box">
+      <div class="code-hint">Твой код доступа — сохрани его</div>
+      <div class="code-val" id="gen-code">——</div>
+      <div class="code-hint">Используется для входа с любого устройства</div>
+    </div>
+    <button class="btn-p" onclick="doCreate()">Создать комнату</button>
+    <button class="btn-o" onclick="genCode()">Другой код</button>
+  </div>
+</div>
+
+<!-- ── GOALS LIST ── -->
+<div id="s-goals" class="screen">
+  <div class="hdr">
+    <h2 id="room-title">Мои цели</h2>
+    <button class="icon-btn" onclick="doLogout()" title="Выйти">⇤</button>
+  </div>
+  <div class="cnt" id="goals-list"></div>
+  <button class="fab" onclick="show('s-add')">+</button>
+</div>
+
+<!-- ── ADD GOAL ── -->
+<div id="s-add" class="screen">
+  <div class="hdr">
+    <button class="icon-btn" onclick="show('s-goals')">←</button>
+    <h2>Новая цель</h2>
+  </div>
+  <div class="cnt">
+    <div class="field">
+      <div class="lbl">Название цели</div>
+      <input id="gname" type="text" placeholder="Выучить английский">
+    </div>
+    <div class="field">
+      <div class="lbl">Срок (месяцев)</div>
+      <input id="gmonths" type="number" min="1" max="60" value="9">
+    </div>
+    <div class="field">
+      <div class="lbl">Частота</div>
+      <select id="gfreq">
+        <option value="daily">Каждый день</option>
+        <option value="weekdays">По будням (пн–пт)</option>
+        <option value="3week">3 раза в неделю</option>
+        <option value="weekly">Раз в неделю</option>
+      </select>
+    </div>
+    <button class="btn-p" onclick="doAddGoal()">Добавить цель</button>
+  </div>
+</div>
+
+<!-- ── GOAL DETAIL ── -->
+<div id="s-goal" class="screen">
+  <div class="hdr">
+    <button class="icon-btn" onclick="show('s-goals')">←</button>
+    <h2 id="g-title">Цель</h2>
+    <button class="icon-btn" id="del-btn" style="color:var(--red)" title="Удалить">✕</button>
+  </div>
+  <div class="cnt">
+    <div id="today-row"></div>
+    <div class="stats-row" id="g-stats"></div>
+    <div class="sec-t">Активность — 30 дней</div>
+    <div class="chart-wrap" id="chart-wrap"></div>
+    <div class="sec-t">Календарь</div>
+    <div class="cal-wrap">
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="calPrev()">←</button>
+        <span class="cal-month-lbl" id="cal-month"></span>
+        <button class="cal-nav-btn" onclick="calNext()">→</button>
+      </div>
+      <div class="cal-dow">
+        <span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-legend">
+        <div class="cl-item"><div class="cl-sq" style="background:transparent;border:.5px solid var(--border2)"></div>Вне срока</div>
+        <div class="cl-item"><div class="cl-sq" style="background:var(--surface2)"></div>Не отмечено</div>
+        <div class="cl-item"><div class="cl-sq" style="background:var(--green-mid)"></div>&lt; 30 мин</div>
+        <div class="cl-item"><div class="cl-sq" style="background:var(--green)"></div>≥ 30 мин</div>
+      </div>
+    </div>
+    <div class="sec-t">История</div>
+    <div id="log-list"></div>
+  </div>
+</div>
+
+<!-- ── LOG SESSION ── -->
+<div id="s-log" class="screen">
+  <div class="hdr">
+    <button class="icon-btn" id="log-back">←</button>
+    <h2 id="log-title">Отметить</h2>
+  </div>
+  <div class="cnt">
+    <div class="lbl" style="margin-bottom:10px">Сколько времени потратил?</div>
+    <div class="time-row">
+      <div class="time-blk">
+        <div class="lbl">Часы</div>
+        <input id="lh" type="number" min="0" max="23" value="0">
+      </div>
+      <div class="time-sep">:</div>
+      <div class="time-blk">
+        <div class="lbl">Минуты</div>
+        <input id="lm" type="number" min="0" max="59" value="30">
+      </div>
+    </div>
+    <div class="field">
+      <div class="lbl">Заметка (необязательно)</div>
+      <textarea id="lnote" placeholder="Что делал, как прошло..."></textarea>
+    </div>
+    <div id="lerr2" class="err" style="display:none">Укажи хотя бы 1 минуту</div>
+    <button class="btn-p" onclick="doSaveLog()">Сохранить</button>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<script>
+const SK = 'ht_v3';
+let R = {}, cur = { code: null, gi: null, yr: null, mo: null };
+
+function lr() { try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch { return {}; } }
+function sr(d) { localStorage.setItem(SK, JSON.stringify(d)); }
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo(0,0); }
+function ds(d) { return d.toISOString().slice(0,10); }
+function today() { return ds(new Date()); }
+function fmt(m) { if (!m) return '0 мин'; if (m < 60) return m + ' мин'; const h = Math.floor(m/60), mm = m%60; return mm ? h + 'ч ' + mm + 'м' : h + 'ч'; }
+function fdate(d) { return new Date(d + 'T12:00').toLocaleDateString('ru-RU', {day:'numeric', month:'long', weekday:'short'}); }
+function freqLbl(f) { return {daily:'Каждый день', weekdays:'По будням', '3week':'3×/нед', weekly:'Раз в нед'}[f] || f; }
+const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function genCode() {
+  let c = ''; for (let i = 0; i < 6; i++) c += CHARS[Math.floor(Math.random() * CHARS.length)];
+  document.getElementById('gen-code').textContent = c;
+}
+function goCreate() { genCode(); show('s-create'); }
+
+function doLogin() {
+  const code = document.getElementById('lc').value.trim().toUpperCase();
+  R = lr();
+  if (!code || !R[code]) { document.getElementById('lerr').style.display = 'block'; return; }
+  document.getElementById('lerr').style.display = 'none';
+  cur.code = code; openGoals();
+}
+function doCreate() {
+  const name = document.getElementById('rname').value.trim() || 'Мои цели';
+  const code = document.getElementById('gen-code').textContent;
+  if (code === '——') return;
+  R = lr(); R[code] = { name, goals: [] }; sr(R);
+  cur.code = code; openGoals();
+}
+function doLogout() { cur.code = null; document.getElementById('lc').value = ''; show('s-login'); }
+
+function openGoals() {
+  R = lr(); const room = R[cur.code];
+  document.getElementById('room-title').textContent = room.name;
+  const el = document.getElementById('goals-list');
+  if (!room.goals.length) {
+    el.innerHTML = '<div class="empty-state">Нет целей пока что.<br>Нажми + чтобы добавить первую.</div>';
+    show('s-goals'); return;
+  }
+  el.innerHTML = room.goals.map((g, i) => {
+    const pct = calcPct(g), streak = calcStreak(g), tot = (g.logs||[]).reduce((s,l) => s+l.mins, 0);
+    return `<div class="goal-card" onclick="openGoal(${i})">
+      <div class="gc-title">${g.name}</div>
+      <div class="gc-meta">${freqLbl(g.freq)} · ${g.months} мес · ${fmt(tot)}</div>
+      <div class="pbar"><div class="pbar-fill" style="width:${pct}%"></div></div>
+      <div class="goal-foot">
+        <span class="pct-lbl">${Math.round(pct)}% по сроку</span>
+        ${streak > 0 ? `<span class="streak-badge">🔥 ${streak} дн.</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  show('s-goals');
+}
+
+function calcPct(g) {
+  const s = new Date(g.createdAt), e = new Date(s); e.setMonth(e.getMonth() + g.months);
+  const now = new Date(), total = e - s, el = now - s;
+  return Math.min(100, Math.max(0, (el / total) * 100));
+}
+function calcStreak(g) {
+  const logs = (g.logs||[]).slice().sort((a,b) => b.date.localeCompare(a.date));
+  if (!logs.length) return 0;
+  let streak = 0, d = new Date();
+  if (logs[0].date !== today()) d.setDate(d.getDate() - 1);
+  for (let i = 0; i < 365; i++) {
+    if (logs.find(l => l.date === ds(d))) { streak++; d.setDate(d.getDate()-1); } else break;
+  }
+  return streak;
+}
+
+function openGoal(idx) {
+  cur.gi = idx; R = lr(); const g = R[cur.code].goals[idx];
+  document.getElementById('g-title').textContent = g.name;
+  document.getElementById('del-btn').onclick = () => {
+    if (confirm('Удалить цель «' + g.name + '»?')) {
+      R = lr(); R[cur.code].goals.splice(idx, 1); sr(R); openGoals();
+    }
+  };
+  const now = new Date(); cur.yr = now.getFullYear(); cur.mo = now.getMonth();
+  renderGoalDetail(g); show('s-goal');
+}
+
+function renderGoalDetail(g) {
+  const td = today(), tlog = (g.logs||[]).find(l => l.date === td);
+  const streak = calcStreak(g), tot = (g.logs||[]).reduce((s,l) => s+l.mins, 0), pct = calcPct(g);
+  const tr = document.getElementById('today-row');
+  tr.innerHTML = tlog
+    ? `<div class="today-row"><div class="tr-txt">Сегодня: ${fmt(tlog.mins)}</div><span class="done-pill">✓ Готово</span></div>`
+    : `<div class="today-row"><div class="tr-txt">Сегодня ещё не отмечено</div><button class="log-btn" onclick="openLog()">Отметить</button></div>`;
+  document.getElementById('g-stats').innerHTML = `
+    <div class="sc"><div class="sn">${Math.round(pct)}%</div><div class="sl">по сроку</div></div>
+    <div class="sc"><div class="sn">${streak}</div><div class="sl">дней подряд</div></div>
+    <div class="sc"><div class="sn">${fmt(tot)}</div><div class="sl">всего</div></div>`;
+  renderChart(g); renderCal(g); renderLogList(g);
+}
+
+function renderChart(g) {
+  const now = new Date(), days = [], vals = [];
+  for (let i = 29; i >= 0; i--) { const d = new Date(now); d.setDate(d.getDate()-i); days.push(ds(d)); }
+  days.forEach(d => { const l = (g.logs||[]).find(x => x.date === d); vals.push(l ? l.mins : 0); });
+  const maxV = Math.max(...vals, 1);
+  const bars = days.map((d, i) => {
+    const v = vals[i], h = Math.round((v / maxV) * 72) + 4, empty = v === 0 ? 'empty' : '';
+    const lbl = i % 5 === 0 ? d.slice(5).replace('-', '/') : '';
+    return `<div class="bar-col"><div class="bar-fill ${empty}" style="height:${h}px" title="${d}: ${fmt(v)}"></div><div class="bar-lbl">${lbl}</div></div>`;
+  }).join('');
+  document.getElementById('chart-wrap').innerHTML = `<div class="bars">${bars}</div>`;
+}
+
+const MO_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+function renderCal(g) {
+  const yr = cur.yr, mo = cur.mo;
+  document.getElementById('cal-month').textContent = MO_NAMES[mo] + ' ' + yr;
+  const start = new Date(g.createdAt); start.setHours(0,0,0,0);
+  const end = new Date(start); end.setMonth(end.getMonth() + g.months); end.setHours(23,59,59,999);
+  const logs = g.logs || [], td = today();
+  const first = new Date(yr, mo, 1);
+  let dow = first.getDay(); dow = (dow === 0 ? 7 : dow) - 1;
+  const dim = new Date(yr, mo+1, 0).getDate();
+  let cells = '';
+  for (let i = 0; i < dow; i++) cells += `<div class="cal-day"></div>`;
+  for (let d = 1; d <= dim; d++) {
+    const date = new Date(yr, mo, d, 12); const dstr = ds(date);
+    const inRange = date >= start && date <= end;
+    const log = logs.find(l => l.date === dstr);
+    const isTd = dstr === td;
+    let cls = 'cal-day';
+    if (!inRange) cls += ' out-range';
+    else if (log && log.mins >= 30) cls += ' logged';
+    else if (log && log.mins > 0) cls += ' partial';
+    else cls += ' in-range';
+    if (isTd) cls += ' today-mark';
+    cells += `<div class="${cls}" title="${dstr}${log ? ' — ' + fmt(log.mins) : ''}">${d}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = cells;
+}
+function calPrev() { cur.mo--; if (cur.mo < 0) { cur.mo = 11; cur.yr--; } renderCal(R[cur.code].goals[cur.gi]); }
+function calNext() { cur.mo++; if (cur.mo > 11) { cur.mo = 0; cur.yr++; } renderCal(R[cur.code].goals[cur.gi]); }
+
+function renderLogList(g) {
+  const el = document.getElementById('log-list');
+  const logs = (g.logs||[]).slice().sort((a,b) => b.date.localeCompare(a.date)).slice(0, 30);
+  if (!logs.length) { el.innerHTML = '<p style="font-size:14px;color:var(--text2);padding:8px 0">Нет записей</p>'; return; }
+  el.innerHTML = logs.map(l => `<div class="log-item">
+    <div class="li-date">${fdate(l.date)}</div>
+    <div class="li-time">${fmt(l.mins)}</div>
+    ${l.note ? `<div class="li-note">${l.note}</div>` : ''}
+  </div>`).join('');
+}
+
+function openLog() {
+  R = lr(); const g = R[cur.code].goals[cur.gi], td = today();
+  const ex = (g.logs||[]).find(l => l.date === td);
+  document.getElementById('log-title').textContent = g.name;
+  document.getElementById('lh').value = ex ? Math.floor(ex.mins/60) : 0;
+  document.getElementById('lm').value = ex ? ex.mins%60 : 30;
+  document.getElementById('lnote').value = ex ? (ex.note || '') : '';
+  document.getElementById('lerr2').style.display = 'none';
+  document.getElementById('log-back').onclick = () => openGoal(cur.gi);
+  show('s-log');
+}
+function doSaveLog() {
+  const h = parseInt(document.getElementById('lh').value)||0;
+  const m = parseInt(document.getElementById('lm').value)||0;
+  const mins = h*60 + m;
+  if (mins < 1) { document.getElementById('lerr2').style.display = 'block'; return; }
+  const note = document.getElementById('lnote').value.trim();
+  R = lr(); const g = R[cur.code].goals[cur.gi], td = today();
+  g.logs = (g.logs||[]).filter(l => l.date !== td);
+  g.logs.push({ date: td, mins, note });
+  sr(R); openGoal(cur.gi);
+}
+function doAddGoal() {
+  const name = document.getElementById('gname').value.trim();
+  const months = parseInt(document.getElementById('gmonths').value)||9;
+  const freq = document.getElementById('gfreq').value;
+  if (!name) return;
+  R = lr(); R[cur.code].goals.push({ name, months, freq, createdAt: new Date().toISOString(), logs: [] }); sr(R);
+  document.getElementById('gname').value = ''; openGoals();
+}
+</script>
+</body>
+</html>
